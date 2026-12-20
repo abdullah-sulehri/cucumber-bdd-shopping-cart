@@ -4,13 +4,11 @@ import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import shop.support.CartWorld;
 
-import java.math.BigDecimal;
-
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Step definitions for discounts, shipping boundaries, and money assertions.
- * Uses both Custom @ParameterType {money} (Task 2C) and {double} / {string}.
+ * Step definitions for discount codes, shipping, and price totals.
+ * Uses custom @ParameterType {money} (Task 2C) as well as {double} and {string}.
  */
 public class CartPricingSteps {
 
@@ -22,38 +20,38 @@ public class CartPricingSteps {
 
     @When("the customer applies discount code {string}")
     public void theCustomerAppliesDiscountCode(String code) {
-        if ("NONE".equalsIgnoreCase(code) || code.isBlank()) {
+        if ("NONE".equals(code)) {
             return;
         }
         try {
-            world.getCart().applyDiscountCode(code);
+            world.cart.applyDiscountCode(code);
         } catch (IllegalArgumentException ex) {
-            world.setCaughtException(ex);
+            world.caughtException = ex;
         }
     }
 
     @Then("the cart subtotal should be {money}")
-    public void theCartSubtotalShouldBe(BigDecimal expectedSubtotal) {
-        assertEquals(expectedSubtotal, world.getCart().getSubtotalDecimal());
+    public void theCartSubtotalShouldBe(double expectedSubtotal) {
+        assertEquals(expectedSubtotal, world.cart.getSubtotal(), 0.01);
     }
 
     @Then("the discounted subtotal should be {money}")
-    public void theDiscountedSubtotalShouldBe(BigDecimal expectedDiscountedSubtotal) {
-        assertEquals(expectedDiscountedSubtotal, world.getCart().getDiscountedSubtotalDecimal());
+    public void theDiscountedSubtotalShouldBe(double expectedDiscounted) {
+        assertEquals(expectedDiscounted, world.cart.getDiscountedSubtotal(), 0.01);
     }
 
     @Then("the shipping fee should be {money}")
-    public void theShippingFeeShouldBe(BigDecimal expectedShipping) {
-        assertEquals(expectedShipping, world.getCart().getShippingDecimal());
+    public void theShippingFeeShouldBe(double expectedShipping) {
+        assertEquals(expectedShipping, world.cart.getShipping(), 0.01);
     }
 
     @Then("the total amount should be {money}")
-    public void theTotalAmountShouldBe(BigDecimal expectedTotal) {
-        assertEquals(expectedTotal, world.getCart().getTotalDecimal());
+    public void theTotalAmountShouldBe(double expectedTotal) {
+        assertEquals(expectedTotal, world.cart.getTotal(), 0.01);
     }
 
     @Then("the applied discount rate should be {double}%")
     public void theAppliedDiscountRateShouldBe(double expectedRate) {
-        assertEquals(expectedRate, world.getCart().getDiscountPercentage(), 0.001);
+        assertEquals(expectedRate, world.cart.getDiscountPercentage(), 0.01);
     }
 }

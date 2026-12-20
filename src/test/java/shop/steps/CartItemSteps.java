@@ -16,8 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Step definitions for adding, removing, and validating items in shop.Cart.
- * Receives shared CartWorld via cucumber-picocontainer constructor injection.
+ * Step definitions for adding, removing, and checking items in the cart.
  */
 public class CartItemSteps {
 
@@ -29,81 +28,83 @@ public class CartItemSteps {
 
     @Given("the shopping cart is empty")
     public void theShoppingCartIsEmpty() {
-        world.getCart().clear();
-        world.clearException();
+        world.cart.clear();
+        world.caughtException = null;
     }
 
     @When("the customer adds {int} {string} to the cart")
     public void theCustomerAddsToTheCart(int quantity, String item) {
-        world.getCart().addItem(item, quantity);
+        world.cart.addItem(item, quantity);
     }
 
     @When("the customer attempts to add {int} {string} to the cart")
     public void theCustomerAttemptsToAddToTheCart(int quantity, String item) {
         try {
-            world.getCart().addItem(item, quantity);
+            world.cart.addItem(item, quantity);
         } catch (IllegalArgumentException ex) {
-            world.setCaughtException(ex);
+            world.caughtException = ex;
         }
     }
 
     @When("the customer adds these items:")
     public void theCustomerAddsTheseItems(DataTable dataTable) {
-        List<Map<String, String>> rows = dataTable.asMaps(String.class, String.class);
+        List<Map<String, String>> rows = dataTable.asMaps();
         for (Map<String, String> row : rows) {
-            String item = row.get("item").trim();
-            int quantity = Integer.parseInt(row.get("quantity").trim());
-            world.getCart().addItem(item, quantity);
+            String item = row.get("item");
+            int quantity = Integer.parseInt(row.get("quantity"));
+            world.cart.addItem(item, quantity);
         }
     }
 
-    @Given("the customer adds items from selection {string}")
-    public void theCustomerAddsItemsFromSelection(String selection) {
-        if (selection == null || selection.isBlank()) {
-            return;
+    @Given("the customer adds {int} Pen, {int} Notebook, {int} Backpack, and {int} Headphones")
+    public void theCustomerAddsItemQuantities(int pens, int notebooks, int backpacks, int headphones) {
+        if (pens > 0) {
+            world.cart.addItem("Pen", pens);
         }
-        String[] entries = selection.split(",");
-        for (String entry : entries) {
-            String[] parts = entry.trim().split("\\s+", 2);
-            int quantity = Integer.parseInt(parts[0].trim());
-            String item = parts[1].trim();
-            world.getCart().addItem(item, quantity);
+        if (notebooks > 0) {
+            world.cart.addItem("Notebook", notebooks);
+        }
+        if (backpacks > 0) {
+            world.cart.addItem("Backpack", backpacks);
+        }
+        if (headphones > 0) {
+            world.cart.addItem("Headphones", headphones);
         }
     }
 
     @When("the customer removes {string} from the cart")
     public void theCustomerRemovesFromTheCart(String item) {
-        world.getCart().removeItem(item);
+        world.cart.removeItem(item);
     }
 
     @Then("the quantity of {string} in the cart should be {int}")
     public void theQuantityOfInTheCartShouldBe(String item, int expectedQty) {
-        assertEquals(expectedQty, world.getCart().getItemQuantity(item));
+        assertEquals(expectedQty, world.cart.getItemQuantity(item));
     }
 
     @Then("the cart should contain {string}")
     public void theCartShouldContain(String item) {
-        assertTrue(world.getCart().containsItem(item));
+        assertTrue(world.cart.containsItem(item));
     }
 
     @Then("the cart should not contain {string}")
     public void theCartShouldNotContain(String item) {
-        assertFalse(world.getCart().containsItem(item));
+        assertFalse(world.cart.containsItem(item));
     }
 
     @Then("the action should fail with message {string}")
     public void theActionShouldFailWithMessage(String expectedMessage) {
-        assertNotNull(world.getCaughtException(), "Expected an exception to be thrown");
-        assertEquals(expectedMessage, world.getCaughtException().getMessage());
+        assertNotNull(world.caughtException, "Expected an exception to be thrown");
+        assertEquals(expectedMessage, world.caughtException.getMessage());
     }
 
     @Then("the error outcome should be {string}")
     public void theErrorOutcomeShouldBe(String expectedError) {
-        if (expectedError == null || expectedError.isEmpty() || "none".equalsIgnoreCase(expectedError)) {
-            assertNull(world.getCaughtException(), "Expected no exception to be thrown");
+        if ("none".equals(expectedError)) {
+            assertNull(world.caughtException, "Expected no error");
         } else {
-            assertNotNull(world.getCaughtException(), "Expected an exception with message: " + expectedError);
-            assertEquals(expectedError, world.getCaughtException().getMessage());
+            assertNotNull(world.caughtException, "Expected error: " + expectedError);
+            assertEquals(expectedError, world.caughtException.getMessage());
         }
     }
 }

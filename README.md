@@ -8,7 +8,7 @@
 
 ## 1. System Under Test (`shop.Cart`)
 
-`src/main/java/shop/Cart.java` implements a self-contained shopping cart (no Spring or external database) enforcing the following rules:
+`src/main/java/shop/Cart.java` implements a self-contained shopping cart (no Spring, database, or browser) enforcing the following rules:
 
 | Rule Area | Specification |
 |---|---|
@@ -31,7 +31,7 @@ PartA_Cucumber/
 ├── screenshots/
 │   ├── 01-undefined-steps.png        # Task 1C: Undefined-step snippets before coding
 │   ├── 02-tag-run-smoke.png          # Task 2E: Running @smoke tagged scenarios
-│   ├── 03-all-scenarios-passing.png  # Full test suite passing (19/19 scenarios)
+│   ├── 03-all-scenarios-passing.png  # Full test suite passing (18/18 scenarios)
 │   └── 04-cucumber-html-report.png   # Cucumber HTML report view
 └── src/
     ├── main/java/shop/
@@ -42,27 +42,24 @@ PartA_Cucumber/
         │   ├── hooks/
         │   │   └── CartHooks.java            # @Before, @After, @AfterStep diagnostics
         │   ├── steps/
-        │   │   ├── CartItemSteps.java        # Item & DataTable step definitions
-        │   │   ├── CartPricingSteps.java     # Pricing, discount & @ParameterType steps
-        │   │   └── BrowserCartSteps.java     # Bonus: Selenium WebDriver browser steps
+        │   │   ├── CartItemSteps.java        # Item, DataTable & error step definitions
+        │   │   └── CartPricingSteps.java     # Pricing, discount & @ParameterType steps
         │   └── support/
         │       ├── CartWorld.java            # Shared state injected via PicoContainer
-        │       ├── ParameterTypes.java       # Custom @ParameterType {money}
-        │       └── CartWebServer.java        # Lightweight JDK HTTP UI for WebDriver bonus
+        │       └── ParameterTypes.java       # Custom @ParameterType {money}
         └── resources/
             ├── junit-platform.properties     # Default glue, HTML/JSON plugins, tag filter
             └── features/
-                ├── cart.feature              # Core BDD specification (Rules, Background, DataTable, Scenario Outline)
-                └── cart_browser.feature      # Bonus Selenium WebDriver browser scenario
+                └── cart.feature              # BDD specification (Rules, Background, DataTable, Scenario Outline)
 ```
 
 ---
 
 ## 3. Prerequisites & Setup
 
-- **Java:** JDK 17 or newer (tested on JDK 25 targeting Java 17 bytecode via `<maven.compiler.release>17</maven.compiler.release>`)
+- **Java:** JDK 17 or newer (`<maven.compiler.release>17</maven.compiler.release>`)
 - **Build Tool:** Apache Maven 3.9+
-- **Test Stack:** Cucumber `7.20.1` (`cucumber-java`, `cucumber-junit-platform-engine`, `cucumber-picocontainer`), JUnit 5 (`5.11.3` / Platform Suite `1.11.3`), and Selenium WebDriver `4.27.0` (headless Chrome for the bonus browser scenario)
+- **Test Stack:** Cucumber `7.20.1` (`cucumber-java`, `cucumber-junit-platform-engine`, `cucumber-picocontainer`) and JUnit 5 (`junit-platform-suite`, `junit-jupiter`)
 
 Verify your environment:
 
@@ -102,33 +99,21 @@ Exclude **`@negative`** scenarios:
 mvn test -Dcucumber.filter.tags="not @negative"
 ```
 
-Run only the **Bonus Selenium WebDriver** browser scenario:
-```bash
-mvn test -Dcucumber.filter.tags="@browser"
-```
-
-Exclude browser tests (fast pure-Java unit BDD run):
-```bash
-mvn test -Dcucumber.filter.tags="not @browser"
-```
-
 ---
 
 ## 5. Task Coverage Summary
 
-- **Task 1A–1E:** Maven + JUnit 5 `@Suite` runner (`RunCucumberTest`), Gherkin feature using `Given`/`When`/`Then`/`And`/`But`, undefined-step snippets captured before implementation, reusable step definitions with `{string}`, `{int}`, and `{double}`, business logic isolated in `shop.Cart`, and negative scenarios (quantity `0`, adding an `11th` unit, and verifying removed items are absent).
+- **Task 1A–1E:** Maven + JUnit 5 `@Suite` runner (`RunCucumberTest`), Gherkin feature using `Given`/`When`/`Then`/`And`/`But`, undefined-step snippets captured before implementation, reusable step definitions with `{string}`, `{int}`, and `{double}`, business logic isolated in `shop.Cart`, and 3 negative scenarios (quantity `0`, adding an `11th` unit, and verifying removed items are absent).
 - **Task 2A–2G:**
   - `Background` initializing an empty cart before every scenario.
   - `Scenario Outline` with a **7-row `Examples` table** testing `SAVE10`, `SAVE20` at `$99` and `$100`, `INVALID50` (`"Invalid code"`), and the `$50` free-shipping boundary (`$49.00`, `$50.00`, `$45.00` after discount, `$54.00` after discount).
   - `DataTable` step (`When the customer adds these items:`) parsed with `dataTable.asMaps()`.
   - Custom `@ParameterType` `{money}` (`$40.00`, `$5.00`, etc.) in `ParameterTypes.java` used across four step definitions.
-  - `@Before`, `@After`, and `@AfterStep` hooks in `CartHooks.java` attaching failure diagnostics via `Scenario`.
+  - `@Before`, `@After`, and `@AfterStep` hooks in `CartHooks.java` logging failure details via `Scenario`.
   - `@smoke`, `@regression`, and `@negative` tags with defaults in `src/test/resources/junit-platform.properties`.
   - HTML (`reports/cucumber-report.html`) and JSON (`reports/cucumber-report.json`) reports generated automatically.
-  - Shared `CartWorld` injected across `CartItemSteps`, `CartPricingSteps`, and `CartHooks` via `cucumber-picocontainer`, testing all three error rules (`"Quantity must be at least 1"`, `"Maximum 10 of any one item allowed"`, and `"Invalid code"`).
-- **Bonus Tasks Implemented:**
-  1. Gherkin **`Rule`** keyword grouping scenarios into three business capability sections in `cart.feature`.
-  2. End-to-end **Selenium WebDriver** browser scenario (`cart_browser.feature`) running headless Chrome against an embedded JDK `HttpServer` UI backed by `shop.Cart`.
+  - Shared `CartWorld` injected across `CartItemSteps`, `CartPricingSteps`, and `CartHooks` via `cucumber-picocontainer`, covering all three error rules (`"Quantity must be at least 1"`, `"Maximum 10 of any one item allowed"`, and `"Invalid code"`).
+- **Bonus Task Implemented:** Gherkin **`Rule`** keyword grouping scenarios into three logical business policy sections inside `cart.feature`.
 
 ---
 

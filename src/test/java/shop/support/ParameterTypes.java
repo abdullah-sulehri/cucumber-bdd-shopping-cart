@@ -2,16 +2,14 @@ package shop.support;
 
 import io.cucumber.java.ParameterType;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-
 /**
- * Custom Cucumber Parameter Types (Task 2C).
+ * Custom Parameter Type (Task 2C).
+ * Converts money strings like "$40.00" in Gherkin directly into a Java double.
  */
 public class ParameterTypes {
 
-    @ParameterType("\\$([0-9]+(?:\\.[0-9]{1,2})?)")
-    public BigDecimal money(String amount) {
-        return new BigDecimal(amount).setScale(2, RoundingMode.HALF_UP);
+    @ParameterType("\\$([0-9]+\\.?[0-9]*)")
+    public double money(String amount) {
+        return Double.parseDouble(amount);
     }
 }

@@ -66,7 +66,7 @@ Feature: Shopping Cart Management
 
     @regression
     Scenario Outline: Discount codes and $50 shipping threshold calculations
-      Given the customer adds items from selection "<items>"
+      Given the customer adds <pens> Pen, <notebooks> Notebook, <backpacks> Backpack, and <headphones> Headphones
       When the customer applies discount code "<code>"
       Then the applied discount rate should be <rate>%
       And the discounted subtotal should be <discounted>
@@ -75,14 +75,14 @@ Feature: Shopping Cart Management
       And the error outcome should be "<error>"
 
       Examples:
-        | items                             | code      | rate | discounted | shipping | total  | error        |
-        | 1 Backpack, 1 Notebook, 2 Pen     | NONE      | 0.0  | $49.00     | $5.00    | $54.00 | none         |
-        | 1 Backpack, 2 Notebook            | NONE      | 0.0  | $50.00     | $0.00    | $50.00 | none         |
-        | 1 Backpack, 2 Notebook            | SAVE10    | 10.0 | $45.00     | $5.00    | $50.00 | none         |
-        | 1 Headphones                      | SAVE10    | 10.0 | $54.00     | $0.00    | $54.00 | none         |
-        | 1 Headphones, 7 Notebook, 2 Pen   | SAVE20    | 0.0  | $99.00     | $0.00    | $99.00 | none         |
-        | 1 Headphones, 1 Backpack          | SAVE20    | 20.0 | $80.00     | $0.00    | $80.00 | none         |
-        | 1 Backpack                        | INVALID50 | 0.0  | $40.00     | $5.00    | $45.00 | Invalid code |
+        | pens | notebooks | backpacks | headphones | code      | rate | discounted | shipping | total  | error        |
+        | 2    | 1         | 1         | 0          | NONE      | 0.0  | $49.00     | $5.00    | $54.00 | none         |
+        | 0    | 2         | 1         | 0          | NONE      | 0.0  | $50.00     | $0.00    | $50.00 | none         |
+        | 0    | 2         | 1         | 0          | SAVE10    | 10.0 | $45.00     | $5.00    | $50.00 | none         |
+        | 0    | 0         | 0         | 1          | SAVE10    | 10.0 | $54.00     | $0.00    | $54.00 | none         |
+        | 2    | 7         | 0         | 1          | SAVE20    | 0.0  | $99.00     | $0.00    | $99.00 | none         |
+        | 0    | 0         | 1         | 1          | SAVE20    | 20.0 | $80.00     | $0.00    | $80.00 | none         |
+        | 0    | 0         | 1         | 0          | INVALID50 | 0.0  | $40.00     | $5.00    | $45.00 | Invalid code |
 
   Rule: Cart refuses invalid actions and keeps removed items absent
 

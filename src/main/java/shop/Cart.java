@@ -1,55 +1,40 @@
 package shop;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.util.Collections;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
  * Shopping Cart System Under Test (SUT).
- *
- * Rules:
- * - Catalogue: Pen $2, Notebook $5, Backpack $40, Headphones $60. Max 10 of any one item.
- * - Adding items: Quantity >= 1 ("Quantity must be at least 1"). Existing item increases quantity.
- *   Exceeding 10 units of any single item throws an error.
- * - Discount codes: SAVE10 -> 10% off any subtotal. SAVE20 -> 20% off when subtotal >= $100.
- *   Any other code throws "Invalid code".
- * - Shipping: $0 for empty cart, free ($0) when discounted subtotal >= $50, otherwise $5.
+ * All business rules live in this class, completely separate from Cucumber step classes.
  */
 public class Cart {
 
-    public static final int MAX_ITEM_QUANTITY = 10;
-    public static final BigDecimal FREE_SHIPPING_THRESHOLD = new BigDecimal("50.00");
-    public static final BigDecimal STANDARD_SHIPPING_FEE = new BigDecimal("5.00");
-    public static final BigDecimal SAVE20_MIN_SUBTOTAL = new BigDecimal("100.00");
+    private final Map<String, Double> catalogue = new HashMap<>();
+    private final Map<String, Integer> items = new HashMap<>();
+    private String discountCode = null;
 
-    private static final Map<String, BigDecimal> CATALOGUE = Map.of(
-            "Pen", new BigDecimal("2.00"),
-            "Notebook", new BigDecimal("5.00"),
-            "Backpack", new BigDecimal("40.00"),
-            "Headphones", new BigDecimal("60.00")
-    );
-
-    private final Map<String, Integer> items = new LinkedHashMap<>();
-    private String appliedDiscountCode = null;
-
-    public static Map<String, BigDecimal> getCatalogue() {
-        return CATALOGUE;
+    public Cart() {
+        catalogue.put("Pen", 2.0);
+        catalogue.put("Notebook", 5.0);
+        catalogue.put("Backpack", 40.0);
+        catalogue.put("Headphones", 60.0);
     }
 
     public void addItem(String itemName, int quantity) {
-        if (itemName == null || !CATALOGUE.containsKey(itemName)) {
+        if (!catalogue.containsKey(itemName)) {
             throw new IllegalArgumentException("Unknown item: " + itemName);
         }
         if (quantity < 1) {
             throw new IllegalArgumentException("Quantity must be at least 1");
         }
-        int existingQuantity = items.getOrDefault(itemName, 0);
-        if (existingQuantity + quantity > MAX_ITEM_QUANTITY) {
+
+        int currentQty = items.getOrDefault(itemName, 0);
+        int newQty = currentQty + quantity;
+        if (newQty > 10) {
             throw new IllegalArgumentException("Maximum 10 of any one item allowed");
         }
-        items.put(itemName, existingQuantity + quantity);
+
+        items.put(itemName, newQty);
     }
 
     public void removeItem(String itemName) {
@@ -65,7 +50,7 @@ public class Cart {
     }
 
     public Map<String, Integer> getItems() {
-        return Collections.unmodifiableMap(items);
+        return items;
     }
 
     public boolean isEmpty() {
@@ -74,80 +59,59 @@ public class Cart {
 
     public void clear() {
         items.clear();
-        appliedDiscountCode = null;
+        discountCode = null;
     }
 
     public void applyDiscountCode(String code) {
         if ("SAVE10".equals(code) || "SAVE20".equals(code)) {
-            this.appliedDiscountCode = code;
-            return;
+            this.discountCode = code;
+        } else {
+            throw new IllegalArgumentException("Invalid code");
         }
-        throw new IllegalArgumentException("Invalid code");
-    }
-
-    public String getAppliedDiscountCode() {
-        return appliedDiscountCode;
-    }
-
-    public BigDecimal getSubtotalDecimal() {
-        BigDecimal sum = BigDecimal.ZERO;
-        for (Map.Entry<String, Integer> entry : items.entrySet()) {
-            BigDecimal price = CATALOGUE.get(entry.getKey());
-            sum = sum.add(price.multiply(BigDecimal.valueOf(entry.getValue())));
-        }
-        return sum.setScale(2, RoundingMode.HALF_UP);
     }
 
     public double getSubtotal() {
-        return getSubtotalDecimal().doubleValue();
+        double sum = 0.0;
+        for (Map.Entry<String, Integer> entry : items.entrySet()) {
+            double price = catalogue.get(entry.getKey());
+            int qty = entry.getValue();
+            sum += price * qty;
+        }
+        return roundToTwoDecimals(sum);
     }
 
     public double getDiscountPercentage() {
-        if ("SAVE10".equals(appliedDiscountCode)) {
+        if ("SAVE10".equals(discountCode)) {
             return 10.0;
         }
-        if ("SAVE20".equals(appliedDiscountCode)
-                && getSubtotalDecimal().compareTo(SAVE20_MIN_SUBTOTAL) >= 0) {
+        if ("SAVE20".equals(discountCode) && getSubtotal() >= 100.0) {
             return 20.0;
         }
         return 0.0;
     }
 
-    public BigDecimal getDiscountedSubtotalDecimal() {
-        BigDecimal subtotal = getSubtotalDecimal();
-        double discountPct = getDiscountPercentage();
-        if (discountPct <= 0.0) {
-            return subtotal;
-        }
-        BigDecimal multiplier = BigDecimal.ONE.subtract(
-                BigDecimal.valueOf(discountPct).divide(new BigDecimal("100"), 4, RoundingMode.HALF_UP)
-        );
-        return subtotal.multiply(multiplier).setScale(2, RoundingMode.HALF_UP);
-    }
-
     public double getDiscountedSubtotal() {
-        return getDiscountedSubtotalDecimal().doubleValue();
-    }
-
-    public BigDecimal getShippingDecimal() {
-        if (isEmpty()) {
-            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-        }
-        if (getDiscountedSubtotalDecimal().compareTo(FREE_SHIPPING_THRESHOLD) >= 0) {
-            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-        }
-        return STANDARD_SHIPPING_FEE;
+        double subtotal = getSubtotal();
+        double discountRate = getDiscountPercentage() / 100.0;
+        double discounted = subtotal - (subtotal * discountRate);
+        return roundToTwoDecimals(discounted);
     }
 
     public double getShipping() {
-        return getShippingDecimal().doubleValue();
-    }
-
-    public BigDecimal getTotalDecimal() {
-        return getDiscountedSubtotalDecimal().add(getShippingDecimal()).setScale(2, RoundingMode.HALF_UP);
+        if (isEmpty()) {
+            return 0.0;
+        }
+        if (getDiscountedSubtotal() >= 50.0) {
+            return 0.0;
+        }
+        return 5.0;
     }
 
     public double getTotal() {
-        return getTotalDecimal().doubleValue();
+        return roundToTwoDecimals(getDiscountedSubtotal() + getShipping());
+    }
+
+    private double roundToTwoDecimals(double value) {
+        return Math.round(value * 100.0) / 100.0;
     }
 }

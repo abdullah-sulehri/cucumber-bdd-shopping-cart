@@ -6,10 +6,8 @@ import io.cucumber.java.Before;
 import io.cucumber.java.Scenario;
 import shop.support.CartWorld;
 
-import java.nio.charset.StandardCharsets;
-
 /**
- * Cucumber lifecycle hooks for setup, failure diagnostics, and teardown (Task 2D).
+ * Cucumber lifecycle hooks (Task 2D).
  */
 public class CartHooks {
 
@@ -20,27 +18,22 @@ public class CartHooks {
     }
 
     @Before
-    public void setUpCart() {
+    public void beforeScenario() {
         world.reset();
     }
 
     @AfterStep
-    public void afterEachStep(Scenario scenario) {
+    public void afterStep(Scenario scenario) {
         if (scenario.isFailed()) {
-            String diagnostic = String.format(
-                    "Step failed in scenario '%s'. Cart items: %s, Last error: %s",
-                    scenario.getName(),
-                    world.getCart().getItems(),
-                    world.getCaughtException() != null ? world.getCaughtException().getMessage() : "none"
-            );
-            System.err.println("[CartHooks] " + diagnostic);
-            scenario.log(diagnostic);
-            scenario.attach(diagnostic.getBytes(StandardCharsets.UTF_8), "text/plain", "Failure Diagnostics");
+            String message = "Step failed in scenario: " + scenario.getName()
+                    + " | Cart items: " + world.cart.getItems();
+            System.out.println(message);
+            scenario.log(message);
         }
     }
 
     @After
-    public void cleanUpCart() {
+    public void afterScenario() {
         world.cleanup();
     }
 }
